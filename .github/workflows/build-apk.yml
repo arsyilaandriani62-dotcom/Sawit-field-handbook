@@ -1,0 +1,44 @@
+name: Build APK Sawit Field Handbook
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ekstrak proyek Android
+        run: |
+          unzip -q SAWIT_FIELD_HANDBOOK_ANDROID_PROJECT.zip -d android_project
+          find android_project -name gradlew
+
+      - name: Bangun APK
+        run: |
+          GRADLE_FILE=$(find android_project -name gradlew | head -n 1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "File gradlew tidak ditemukan"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sawit-Field-Handbook-APK
+          path: android_project/**/build/outputs/apk/debug/*.apk
